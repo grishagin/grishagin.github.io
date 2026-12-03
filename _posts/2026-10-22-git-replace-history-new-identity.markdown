@@ -8,7 +8,7 @@ tags: [git, github, privacy, git-identity]
 Sometimes a repo's history carries a name or email you don't want published: a work address in a personal project, or your real name in a repo you'd rather keep under a handle.
 If you don't need the old history, the quickest fix is to replace it with a single fresh commit made under the right identity.  
 
-> Need to keep the history? [`git filter-repo --mailmap`](https://github.com/newren/git-filter-repo) rewrites the author and committer on every commit instead of collapsing them into one.
+> **Quick tip:** If you absolutely need to preserve the history, install the [git-filter-repo](https://github.com/newren/git-filter-repo) tool and run `git filter-repo --mailmap`: it rewrites the author and committer on every commit instead of collapsing them into one.
 {: .prompt-tip }
 
 In the examples below, the old identity is `Jane Doe <jane.doe@work.example>` and the new one is `janed <janed@example.org>`.
@@ -68,7 +68,7 @@ Afterwards, `git log --all` should show only the new commit.
 ## 5. Purge the old commits locally
 
 The old commits stay on disk, reachable through the reflog, until git cleans them up.
-They won't be pushed, since no branch points at them anymore, but to remove them right away:
+They won't be pushed, since no branch points at them anymore; however, it is prudent to remove them:
 
 ```console
 $ git reflog expire --expire=now --all && git gc --prune=now
@@ -76,39 +76,42 @@ $ git reflog expire --expire=now --all && git gc --prune=now
 
 ## Things to know about GitHub
 
-- **GitHub links commits to accounts by email.** A commit shows up under whichever account has its email address verified. Make sure the new email isn't verified on an account under your old name, or use the new account's `@users.noreply.github.com` address.
-- **A force push doesn't erase what was already published.** Old commits can stay reachable by their hash for a while, and forks and pull requests keep their own copies. If the old history was ever public, the cleanest option is to delete the repository on GitHub and push the new history to a fresh one. Otherwise, see GitHub's guide on [removing sensitive data](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository).
+- **GitHub links commits to accounts by email.**   
+A commit shows up under whichever account has its email address verified. Make sure the new email isn't verified on an account under your old name, or use the new account's `@users.noreply.github.com` address.
+- **A force push doesn't erase what was already published.**   
+Old commits can stay reachable by their hash for a while, and forks and pull requests keep their own copies. If the old history was ever public, the cleanest option is to delete the repository on GitHub and push the new history to a fresh one. Otherwise, see GitHub's guide on [removing sensitive data](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository).
 
 ## Not committing as the wrong person in the first place
 
 Wrong identities end up in history because git quietly uses whatever identity it finds: usually the global one, which is often the wrong one. This happens because git quietly uses whatever identity it finds: usually the global one, which is often the wrong one.  
-I created [git-identity](https://github.com/grishagin/git-identity), a small tool for Windows (PowerShell 7 and Git for Windows), to make switching identities per repo a one-liner.
+For that specific purpose, I created [git-identity](https://github.com/grishagin/git-identity), a small tool for Windows (PowerShell 7 and Git for Windows), to make switching identities per repo a one-liner.
 
-You define your identities once in `~/.git-identities.json`:
+Here's how it works.  
+1. You define your identities once in `~/.git-identities.json`:
 
-```json
-{
-  "profiles": {
-    "work": { 
-      "name": "Jane Doe",   
-      "email": "jane.doe@work.example",  
-      "sshKey": "~/.ssh/id_ed25519" 
-    },
-    "personal": { 
-      "name": "janed",    
-      "email": "janed@example.org",     
-      "sshKey": "~/.ssh/id_ed25519_personal" 
+    ```json
+    {
+      "profiles": {
+        "work": { 
+          "name": "Jane Doe",   
+          "email": "jane.doe@work.example",  
+          "sshKey": "~/.ssh/id_ed25519" 
+        },
+        "personal": { 
+          "name": "janed",    
+          "email": "janed@example.org",     
+          "sshKey": "~/.ssh/id_ed25519_personal" 
+        }
+      }
     }
-  }
-}
-```
+    ```
 
-and then apply one inside any repo:
+2. Then you apply one inside any repo:
 
-```console
-$ git identity personal
-Switched local identity to personal (janed <janed@example.org>)
-```
+    ```console
+    $ git identity personal
+    Switched local identity to personal (janed <janed@example.org>)
+    ```
 
 A profile sets `user.name` and `user.email` and, optionally, an SSH key for pushing and pulling and a key for signing commits.
 Running `git identity` on its own shows which identity the repo is using and whether it's the repo's own setting or inherited from your global config.
